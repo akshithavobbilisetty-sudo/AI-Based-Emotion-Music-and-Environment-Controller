@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Junction AI — Traffic Control System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#080a0d;--surface:#111419;--surface2:#171c24;--border:#1e2530;
+    --accent:#00e5a0;--accent2:#ff6b35;--red:#ff3b3b;--yellow:#ffc300;
+    --green:#00e5a0;--blue:#4da6ff;--emergency:#ff006e;
+    --text:#e0e8f0;--text-dim:#5a6a7a;--text-mid:#8899aa;
+    --font-mono:'JetBrains Mono',monospace;--font-display:'Bebas Neue',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-mono);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+  .logo{font-family:var(--font-display);font-size:20px;letter-spacing:3px;color:var(--accent)}
+  .logo span{color:var(--text-dim);font-size:12px;letter-spacing:1px;margin-left:8px;font-family:var(--font-mono);font-weight:300}
+  .header-meta{display:flex;gap:16px;align-items:center;font-size:11px;color:var(--text-mid)}
+  .pill{padding:2px 8px;border-radius:20px;font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;background:rgba(0,229,160,0.12);color:var(--accent);border:1px solid rgba(0,229,160,0.3)}
+  .layout{display:grid;grid-template-columns:220px 1fr 250px;flex:1;overflow:hidden}
+
+  /* LEFT */
+  .sl{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+  .pt{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);padding:12px 14px 7px;border-bottom:1px solid var(--border)}
+  .lc{padding:10px 14px;border-bottom:1px solid var(--border);transition:background .2s}
+  .lc.active{background:rgba(0,229,160,0.06)}
+  .lc.emg{background:rgba(255,0,110,0.07)}
+  .lh{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+  .ln{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+  .sd{width:9px;height:9px;border-radius:50%;transition:all .3s}
+  .sd.red{background:var(--red);box-shadow:0 0 7px var(--red)}
+  .sd.yellow{background:var(--yellow);box-shadow:0 0 7px var(--yellow)}
+  .sd.green{background:var(--green);box-shadow:0 0 7px var(--green)}
+  .ls{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  .si{font-size:9px;color:var(--text-dim)}.si strong{color:var(--text-mid);font-size:11px;display:block}
+  .sb{margin-top:7px;height:2px;background:var(--border);border-radius:1px;overflow:hidden}
+  .sf{height:100%;background:var(--accent);border-radius:1px;transition:width .5s ease}
+  .emg-badge{font-size:9px;color:var(--emergency);letter-spacing:1px;margin-top:3px;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .ctrls{padding:10px 14px;border-bottom:1px solid var(--border)}
+  .ctrls .pt{padding:0 0 7px;border:none}
+  .btn{display:block;width:100%;padding:7px 10px;margin-bottom:5px;background:var(--surface2);border:1px solid var(--border);color:var(--text-mid);font-family:var(--font-mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s;text-align:left}
+  .btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,229,160,0.05)}
+  .btn.eb:hover{border-color:var(--emergency);color:var(--emergency);background:rgba(255,0,110,0.05)}
+  select.btn{appearance:none;cursor:pointer}
+  .active-sig{padding:10px 14px;border-top:1px solid var(--border)}
+  .as-val{font-size:20px;font-weight:700;color:var(--accent);font-family:var(--font-display);letter-spacing:2px}
+  .as-sub{font-size:10px;color:var(--text-dim);margin-top:3px}
+
+  /* CENTER */
+  .ca{position:relative;display:flex;align-items:center;justify-content:center;background:#060809;overflow:hidden}
+  #cv{display:block}
+  .dec{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(8,10,13,.92);border:1px solid var(--border);padding:8px 16px;border-radius:5px;font-size:10px;color:var(--text-mid);max-width:460px;text-align:center;backdrop-filter:blur(8px)}
+  .dec-lbl{font-size:8px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+  .dec-txt{color:var(--accent);font-size:11px;font-weight:500}
+  .dec.emg .dec-txt{color:var(--emergency)}
+
+  /* RIGHT */
+  .sr{background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+  .vl{flex:1;overflow-y:auto;padding:6px 0}
+  .vi{padding:9px 12px;border-bottom:1px solid var(--border);animation:slideIn .3s ease}
+  @keyframes slideIn{from{transform:translateX(16px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .vp{font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:2px}
+  .vt{display:inline-block;font-size:8px;padding:2px 5px;border-radius:2px;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+  .vt.signal_jump{background:rgba(255,59,59,.2);color:var(--red)}
+  .vt.no_helmet{background:rgba(255,195,0,.2);color:var(--yellow)}
+  .vt.unauthorized_crossing{background:rgba(255,107,53,.2);color:var(--accent2)}
+  .vm{display:flex;justify-content:space-between;font-size:9px;color:var(--text-dim)}
+  .fa{color:var(--accent2);font-weight:700;font-size:10px}
+  .empty{display:flex;align-items:center;justify-content:center;height:80px;font-size:10px;color:var(--text-dim);letter-spacing:1px}
+  .sp{padding:9px 12px;border-top:1px solid var(--border);background:var(--surface2)}
+  .sp .pt{padding:0 0 7px;border:none}
+  .sr-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:10px}
+  .sd-dir{color:var(--text-mid);text-transform:uppercase;letter-spacing:1px;width:52px;font-size:9px}
+  .sb-row{flex:1;height:3px;background:var(--border);border-radius:2px;margin:0 7px;overflow:hidden}
+  .sb-fill{height:100%;border-radius:2px;transition:width .5s ease}
+  .sv{font-size:9px;color:var(--text-dim);width:32px;text-align:right}
+  ::-webkit-scrollbar{width:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div><span class="logo">JUNCTION<span>AI · Standalone Simulation</span></span></div>
+  <div class="header-meta">
+    <span>Passed: <strong id="tp" style="color:var(--accent)">0</strong></span>
+    <span>Tick: <span id="tc">0</span></span>
+    <span>Violations: <span id="vc" style="color:var(--red)">0</span></span>
+    <span class="pill">Running</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sl">
+    <div class="pt">Lane Monitor</div>
+    <div id="lc-north" class="lc">
+      <div class="lh"><span class="ln">↑ North</span><span class="sd red" id="sg-north"></span></div>
+      <div class="ls">
+        <div class="si">Vehicles<strong id="cn-north">0</strong></div>
+        <div class="si">Max Wait<strong id="wt-north">0s</strong></div>
+      </div>
+      <div class="sb"><div class="sf" id="sb-north" style="width:0%"></div></div>
+    </div>
+    <div id="lc-south" class="lc">
+      <div class="lh"><span class="ln">↓ South</span><span class="sd red" id="sg-south"></span></div>
+      <div class="ls">
+        <div class="si">Vehicles<strong id="cn-south">0</strong></div>
+        <div class="si">Max Wait<strong id="wt-south">0s</strong></div>
+      </div>
+      <div class="sb"><div class="sf" id="sb-south" style="width:0%"></div></div>
+    </div>
+    <div id="lc-east" class="lc">
+      <div class="lh"><span class="ln">→ East</span><span class="sd red" id="sg-east"></span></div>
+      <div class="ls">
+        <div class="si">Vehicles<strong id="cn-east">0</strong></div>
+        <div class="si">Max Wait<strong id="wt-east">0s</strong></div>
+      </div>
+      <div class="sb"><div class="sf" id="sb-east" style="width:0%"></div></div>
+    </div>
+    <div id="lc-west" class="lc">
+      <div class="lh"><span class="ln">← West</span><span class="sd red" id="sg-west"></span></div>
+      <div class="ls">
+        <div class="si">Vehicles<strong id="cn-west">0</strong></div>
+        <div class="si">Max Wait<strong id="wt-west">0s</strong></div>
+      </div>
+      <div class="sb"><div class="sf" id="sb-west" style="width:0%"></div></div>
+    </div>
+
+    <div class="ctrls">
+      <div class="pt">Emergency Dispatch</div>
+      <select id="em-lane" class="btn">
+        <option value="north">↑ North Lane</option>
+        <option value="south">↓ South Lane</option>
+        <option value="east">→ East Lane</option>
+        <option value="west">← West Lane</option>
+      </select>
+      <button class="btn eb" onclick="dispatchEmergency()">🚨 Dispatch Emergency</button>
+      <button class="btn" onclick="resetSim()">↺ Reset Simulation</button>
+    </div>
+
+    <div class="active-sig">
+      <div class="pt" style="padding:0 0 6px;border:none">Active Signal</div>
+      <div class="as-val" id="as-dir">—</div>
+      <div class="as-sub">Remaining: <span id="as-time" style="color:var(--text-mid)">—</span>s</div>
+    </div>
+  </aside>
+
+  <main class="ca">
+    <canvas id="cv"></canvas>
+    <div class="dec" id="dec">
+      <div class="dec-lbl">Agent Decision</div>
+      <div class="dec-txt" id="dec-txt">Initializing multi-agent traffic control…</div>
+    </div>
+  </main>
+
+  <aside class="sr">
+    <div class="pt">Violation Log</div>
+    <div class="vl" id="vl"><div class="empty">No violations detected</div></div>
+    <div class="sp">
+      <div class="pt">Agent Priority Scores</div>
+      <div class="sr-row"><span class="sd-dir">North</span><div class="sb-row"><div class="sb-fill" id="as-north" style="width:25%;background:var(--blue)"></div></div><span class="sv" id="asv-north">—</span></div>
+      <div class="sr-row"><span class="sd-dir">South</span><div class="sb-row"><div class="sb-fill" id="as-south" style="width:25%;background:var(--accent2)"></div></div><span class="sv" id="asv-south">—</span></div>
+      <div class="sr-row"><span class="sd-dir">East</span><div class="sb-row"><div class="sb-fill" id="as-east" style="width:25%;background:var(--green)"></div></div><span class="sv" id="asv-east">—</span></div>
+      <div class="sr-row"><span class="sd-dir">West</span><div class="sb-row"><div class="sb-fill" id="as-west" style="width:25%;background:var(--yellow)"></div></div><span class="sv" id="asv-west">—</span></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   SIMULATION ENGINE — Pure JS, no backend required
+   ═══════════════════════════════════════════════════════════════ */
+
+const DIRS = ['north','south','east','west'];
+const VTYPE = ['car','bike','auto'];
+const PLATES = ['AP09','TS08','KA05','MH12','DL01'];
+const FINES = { signal_jump:1000, no_helmet:500, unauthorized_crossing:800 };
+const VLABELS = { signal_jump:'Signal Jump', no_helmet:'No Helmet', unauthorized_crossing:'Unauth. Crossing' };
+
+// ── Agent weights ──
+const W_COUNT = 2.0, W_WAIT = 1.5, STARVATION_THRESH = 30, STARVATION_BONUS = 50;
+const MIN_GT = 8, MAX_GT = 30, BASE_GT = 10, GT_PER_VEH = 1.2;
+
+let idCounter = 0, totalPassed = 0, tickCount = 0, violCount = 0;
+
+function randPlate() {
+  const p = PLATES[Math.floor(Math.random()*PLATES.length)];
+  const l = String.fromCharCode(65+Math.floor(Math.random()*26))+String.fromCharCode(65+Math.floor(Math.random()*26));
+  return p+l+(1000+Math.floor(Math.random()*8999));
+}
+
+function makeVehicle(dir) {
+  return {
+    id: ++idCounter,
+    dir,
+    type: VTYPE[Math.floor(Math.random()*VTYPE.length)],
+    plate: randPlate(),
+    hasHelmet: Math.random() > 0.28,
+    isEmergency: false,
+    emgType: null,
+    pos: Math.random()*0.5 + 0.05,
+    speed: 0.007 + Math.random()*0.01,
+    moving: false,
+    spawnTime: Date.now(),
+    cited: false,
+  };
+}
+
+// State
+let lanes = { north:[], south:[], east:[], west:[] };
+let signals = { north:'red', south:'red', east:'red', west:'red' };
+let lastGreen = { north:0, south:0, east:0, west:0 };
+let spawnTimers = { north:1, south:2, east:1.5, west:2.5 };
+let activeLane = 'north';
+let greenRemaining = 10;
+let inYellow = false;
+let emergencyLane = null;
+let lastDecision = {};
+
+function setGreen(dir, duration) {
+  DIRS.forEach(d => signals[d] = (d===dir?'green':'red'));
+  activeLane = dir;
+  greenRemaining = duration;
+  inYellow = false;
+  lastGreen[dir] = Date.now()/1000;
+}
+
+function computePriority(dir) {
+  const veh = lanes[dir];
+  const waiting = veh.filter(v=>!v.moving&&v.pos<1);
+  const maxWait = waiting.length ? Math.max(...waiting.map(v=>(Date.now()-v.spawnTime)/1000)) : 0;
+  let score = veh.length*W_COUNT + maxWait*W_WAIT;
+  const sinceGreen = Date.now()/1000 - (lastGreen[dir]||0);
+  if(sinceGreen > STARVATION_THRESH) score += STARVATION_BONUS;
+  if(veh.some(v=>v.isEmergency)) score += 10000;
+  return score;
+}
+
+function agentDecide() {
+  // Emergency check
+  for(const d of DIRS) {
+    if(lanes[d].some(v=>v.isEmergency)) {
+      setGreen(d, 20);
+      lastDecision = { lane:d, reason:`🚨 Emergency in ${d.toUpperCase()} — instant green`, emergency:true, scores:{} };
+      return;
+    }
+  }
+  const scores = {};
+  DIRS.forEach(d => scores[d] = computePriority(d));
+  const best = DIRS.reduce((a,b) => scores[a]>=scores[b]?a:b);
+  const gs = Math.min(MAX_GT, Math.max(MIN_GT, BASE_GT + lanes[best].length*GT_PER_VEH));
+
+  const reasons = [];
+  const maxC = Math.max(...DIRS.map(d=>lanes[d].length));
+  const maxW = Math.max(...DIRS.map(d=> lanes[d].length?Math.max(...lanes[d].map(v=>(Date.now()-v.spawnTime)/1000)):0 ));
+  if(lanes[best].length >= maxC) reasons.push(`highest queue (${lanes[best].length} vehicles)`);
+  if(maxW > 0) {
+    const bw = lanes[best].length?Math.max(...lanes[best].map(v=>(Date.now()-v.spawnTime)/1000)):0;
+    if(bw>=maxW) reasons.push(`longest wait (${bw.toFixed(0)}s)`);
+  }
+  const sinceGreen = Date.now()/1000 - (lastGreen[best]||0);
+  if(sinceGreen > STARVATION_THRESH) reasons.push(`starvation prevention (${sinceGreen.toFixed(0)}s ago)`);
+
+  setGreen(best, gs);
+  lastDecision = {
+    lane: best,
+    reason: `Selected ${best.toUpperCase()}: ${reasons.join(', ') || 'highest combined priority'}`,
+    emergency: false,
+    scores,
+  };
+}
+
+// Cited vehicle IDs to avoid duplicate fines
+const cited = new Set();
+const violations = [];
+
+function detectViolations() {
+  const newV = [];
+  DIRS.forEach(dir => {
+    const sig = signals[dir];
+    lanes[dir].forEach(v => {
+      if(cited.has(v.id)) return;
+      const vlist = [];
+      if(sig==='red' && v.pos>0.85 && v.moving) vlist.push('signal_jump');
+      if(v.type==='bike' && !v.hasHelmet) vlist.push('no_helmet');
+      if(sig==='red' && v.pos>0.9 && !v.isEmergency && v.moving && !vlist.includes('signal_jump')) vlist.push('unauthorized_crossing');
+      vlist.forEach(vtype => {
+        const rec = {
+          plate: v.plate, type: v.type, vtype, dir,
+          fine: FINES[vtype],
+          time: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),
+        };
+        violations.unshift(rec);
+        newV.push(rec);
+        cited.add(v.id);
+      });
+    });
+  });
+  return newV;
+}
+
+const DT = 0.5; // seconds per tick
+
+function simTick() {
+  tickCount++;
+
+  // Spawn
+  DIRS.forEach(dir => {
+    spawnTimers[dir] -= DT;
+    if(spawnTimers[dir] <= 0 && lanes[dir].length < 12) {
+      lanes[dir].push(makeVehicle(dir));
+      spawnTimers[dir] = 1.5 + Math.random()*3.5;
+    }
+  });
+
+  // Signal timing
+  greenRemaining -= DT;
+  if(greenRemaining <= 2 && !inYellow) {
+    signals[activeLane] = 'yellow';
+    inYellow = true;
+  }
+  if(greenRemaining <= 0) {
+    agentDecide();
+  }
+
+  // Move vehicles
+  DIRS.forEach(dir => {
+    const sig = signals[dir];
+    const veh = lanes[dir];
+    veh.forEach((v, i) => {
+      if(sig==='green' || (sig==='yellow' && v.pos<0.75)) {
+        let advance = v.speed;
+        if(i>0) {
+          const leader = veh[i-1];
+          const gap = leader.pos - v.pos - 0.09;
+          advance = Math.min(v.speed, Math.max(0, gap));
+        }
+        v.pos = Math.min(v.pos+advance, 1.1);
+        v.moving = true;
+      } else {
+        const target = 0.9 - i*0.09;
+        if(v.pos < target) v.pos += Math.min(v.speed*0.4, target-v.pos);
+        v.moving = false;
+      }
+    });
+    const before = lanes[dir].length;
+    lanes[dir] = veh.filter(v=>v.pos<1.1);
+    totalPassed += before - lanes[dir].length;
+  });
+
+  // Detect violations
+  const newViolations = detectViolations();
+
+  // Update UI
+  updateUI(newViolations);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CANVAS RENDERER
+   ═══════════════════════════════════════════════════════════════ */
+
+const canvas = document.getElementById('cv');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const c = canvas.parentElement;
+  const s = Math.min(c.clientWidth, c.clientHeight) - 24;
+  canvas.width = s; canvas.height = s;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function S(n){ return n*canvas.width; }
+
+const ROAD_W = 0.21;
+const LANE_OFF = 0.032;
+
+const vColors = {};
+const PALETTES = {
+  car: ['#2563eb','#7c3aed','#0891b2','#b45309','#0f766e','#be185d'],
+  bike: ['#dc2626','#ea580c','#ca8a04','#16a34a','#e11d48'],
+  auto: ['#854d0e','#713f12','#78350f','#92400e'],
+};
+function vColor(v) {
+  if(!vColors[v.id]) {
+    if(v.isEmergency) vColors[v.id] = v.emgType==='ambulance'?'#f0f4f8':'#1e3a5f';
+    else { const p=PALETTES[v.type]||PALETTES.car; vColors[v.id]=p[v.id%p.length]; }
+  }
+  return vColors[v.id];
+}
+
+function getVXY(v) {
+  const rw = ROAD_W/2, d = 1-v.pos;
+  switch(v.dir) {
+    case 'north': return {x:0.5-LANE_OFF, y:0.5-rw-d*(0.5-rw)};
+    case 'south': return {x:0.5+LANE_OFF, y:0.5+rw+d*(0.5-rw)};
+    case 'east':  return {x:0.5+rw+d*(0.5-rw), y:0.5-LANE_OFF};
+    case 'west':  return {x:0.5-rw-d*(0.5-rw), y:0.5+LANE_OFF};
+  }
+}
+
+function rr(ctx,x,y,w,h,r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.arcTo(x+w,y,x+w,y+r,r); ctx.lineTo(x+w,y+h-r);
+  ctx.arcTo(x+w,y+h,x+w-r,y+h,r); ctx.lineTo(x+r,y+h);
+  ctx.arcTo(x,y+h,x,y+h-r,r); ctx.lineTo(x,y+r);
+  ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+
+function drawRoads() {
+  const cx=S(.5),cy=S(.5),hw=S(ROAD_W/2);
+
+  // Road fill
+  ctx.fillStyle='#141820';
+  ctx.fillRect(cx-hw,0,hw*2,canvas.height);
+  ctx.fillRect(0,cy-hw,canvas.width,hw*2);
+
+  // Junction
+  ctx.fillStyle='#0f1318';
+  ctx.fillRect(cx-hw,cy-hw,hw*2,hw*2);
+
+  // Road edges
+  ctx.strokeStyle='#1e2530'; ctx.lineWidth=1; ctx.setLineDash([]);
+  [[cx-hw,0,cx-hw,cy-hw],[cx+hw,0,cx+hw,cy-hw],[cx-hw,cy+hw,cx-hw,canvas.height],[cx+hw,cy+hw,cx+hw,canvas.height],
+   [0,cy-hw,cx-hw,cy-hw],[0,cy+hw,cx-hw,cy+hw],[cx+hw,cy-hw,canvas.width,cy-hw],[cx+hw,cy+hw,canvas.width,cy+hw]
+  ].forEach(([x1,y1,x2,y2])=>{ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); });
+
+  // Dashes
+  ctx.strokeStyle='#252d3a'; ctx.lineWidth=1; ctx.setLineDash([7,11]);
+  [[cx,0,cx,cy-hw],[cx,cy+hw,cx,canvas.height],[0,cy,cx-hw,cy],[cx+hw,cy,canvas.width,cy]]
+    .forEach(([x1,y1,x2,y2])=>{ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); });
+  ctx.setLineDash([]);
+
+  // Stop lines
+  ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=2;
+  const so=hw+S(.006);
+  [[cx-hw,cy-so,cx,cy-so],[cx,cy+so,cx+hw,cy+so],[cx+so,cy-hw,cx+so,cy],[cx-so,cy,cx-so,cy+hw]]
+    .forEach(([x1,y1,x2,y2])=>{ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); });
+
+  // Labels
+  ctx.font=`bold ${S(.016)}px 'JetBrains Mono',monospace`;
+  ctx.fillStyle='#2a3545'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('N',cx-S(.052),S(.055));
+  ctx.fillText('S',cx+S(.052),S(.945));
+  ctx.fillText('E',S(.945),cy-S(.052));
+  ctx.fillText('W',S(.055),cy+S(.052));
+}
+
+function drawSignal(dir, state) {
+  const cx=S(.5),cy=S(.5),hw=S(ROAD_W/2)+S(.012);
+  const bw=S(.02),bh=S(.048);
+  let bx,by;
+  switch(dir) {
+    case 'north': bx=cx-hw-bw-S(.003); by=cy-hw-bh/2; break;
+    case 'south': bx=cx+hw+S(.003);    by=cy+hw-bh/2; break;
+    case 'east':  bx=cx+hw-bh/2;       by=cy-hw-bw-S(.003); break;
+    case 'west':  bx=cx-hw-bh/2;       by=cy+hw+S(.003); break;
+  }
+  const horiz=(dir==='east'||dir==='west');
+  const W=horiz?bh:bw, H=horiz?bw:bh;
+
+  ctx.fillStyle='#0d1218'; ctx.strokeStyle='#1e2530'; ctx.lineWidth=1;
+  rr(ctx,bx,by,W,H,2); ctx.fill(); ctx.stroke();
+
+  const lp=[
+    {t:horiz?0.2:0.2, active:state==='red',    on:'#ff3b3b', off:'#3a1515'},
+    {t:horiz?0.5:0.5, active:state==='yellow',  on:'#ffc300', off:'#3a2f00'},
+    {t:horiz?0.8:0.8, active:state==='green',   on:'#00e5a0', off:'#003322'},
+  ];
+  const r=Math.min(W,H)*0.16;
+  lp.forEach(l=>{
+    const lx=bx+(horiz?W*l.t:W/2), ly=by+(horiz?H/2:H*l.t);
+    ctx.beginPath(); ctx.arc(lx,ly,r,0,Math.PI*2);
+    ctx.fillStyle=l.active?l.on:l.off; ctx.fill();
+    if(l.active){ ctx.shadowColor=l.on; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0; }
+  });
+}
+
+function drawVehicle(v) {
+  const p=getVXY(v); if(!p) return;
+  const px=S(p.x), py=S(p.y);
+  const color=vColor(v);
+  const dims={car:{w:.036,h:.02},bike:{w:.02,h:.012},auto:{w:.028,h:.019},ambulance:{w:.04,h:.023},police:{w:.038,h:.021}};
+  const d=dims[v.isEmergency?(v.emgType||'car'):v.type]||dims.car;
+  const vw=S(d.w), vh=S(d.h);
+
+  ctx.save();
+  const angles={north:-Math.PI/2,south:Math.PI/2,east:0,west:Math.PI};
+  ctx.translate(px,py); ctx.rotate(angles[v.dir]);
+
+  if(v.isEmergency) {
+    // Emergency vehicle
+    ctx.fillStyle=color;
+    rr(ctx,-vw/2,-vh/2,vw,vh,vh*.3); ctx.fill();
+    // Light bar
+    const flash=Math.floor(Date.now()/250)%2;
+    ctx.fillStyle=v.emgType==='ambulance'?'#ef4444':'#3b82f6';
+    rr(ctx,-vw*.35,-vh*.58,vw*.7,vh*.2,2); ctx.fill();
+    if(flash){
+      ctx.fillStyle=v.emgType==='ambulance'?'#ff0000':'#0055ff';
+      rr(ctx,-vw*.35,-vh*.58,vw*.35,vh*.2,2); ctx.fill();
+    }
+    ctx.fillStyle='#fff';
+    ctx.font=`bold ${vh*.9}px monospace`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(v.emgType==='ambulance'?'+':'★',0,vh*.05);
+
+  } else if(v.type==='car') {
+    ctx.fillStyle=color;
+    rr(ctx,-vw/2,-vh/2,vw,vh,vh*.3); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.14)';
+    rr(ctx,-vw*.26,-vh*.5,vw*.52,vh*.44,2); ctx.fill();
+    ctx.fillStyle='rgba(100,180,255,.18)';
+    rr(ctx,-vw*.22,-vh*.44,vw*.44,vh*.36,2); ctx.fill();
+    // Headlights
+    ctx.fillStyle='rgba(255,255,200,.6)';
+    ctx.fillRect(vw*.36,-vh*.25,vw*.08,vh*.18);
+    ctx.fillRect(vw*.36,vh*.07,vw*.08,vh*.18);
+
+  } else if(v.type==='bike') {
+    ctx.fillStyle='#1a1a2e';
+    ctx.beginPath(); ctx.ellipse(-vw*.28,0,vw*.11,vh*.45,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(vw*.28,0,vw*.11,vh*.45,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=color; ctx.lineWidth=vh*.3; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(-vw*.2,0); ctx.lineTo(vw*.2,0); ctx.stroke();
+    ctx.fillStyle='#8899aa';
+    ctx.beginPath(); ctx.ellipse(vw*.08,-vh*.5,vh*.22,vh*.22,0,0,Math.PI*2); ctx.fill();
+    if(v.hasHelmet){
+      ctx.fillStyle='#1e3a5f';
+      ctx.beginPath(); ctx.ellipse(vw*.08,-vh*.68,vh*.24,vh*.17,0,0,Math.PI);  ctx.fill();
+    } else {
+      // No helmet indicator — red X
+      ctx.strokeStyle='#ff3b3b'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(vw*.08-3,-vh*.55-3); ctx.lineTo(vw*.08+3,-vh*.55+3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(vw*.08+3,-vh*.55-3); ctx.lineTo(vw*.08-3,-vh*.55+3); ctx.stroke();
+    }
+
+  } else if(v.type==='auto') {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.moveTo(-vw*.5,vh*.5); ctx.lineTo(vw*.5,vh*.5); ctx.lineTo(vw*.4,-vh*.35);
+    ctx.lineTo(-vw*.1,-vh*.5); ctx.lineTo(-vw*.5,-vh*.1); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle='rgba(100,200,255,.15)';
+    ctx.beginPath();
+    ctx.moveTo(-vw*.05,-vh*.44); ctx.lineTo(vw*.32,-vh*.32); ctx.lineTo(vw*.22,0); ctx.lineTo(-vw*.05,0); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle='#1a1a2e';
+    ctx.beginPath(); ctx.ellipse(-vw*.32,vh*.52,vw*.09,vh*.14,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(vw*.32,vh*.52,vw*.09,vh*.14,0,0,Math.PI*2); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawFrame() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#060809'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawRoads();
+  DIRS.forEach(dir => drawSignal(dir, signals[dir]));
+  DIRS.forEach(dir => lanes[dir].forEach(v => drawVehicle(v)));
+  requestAnimationFrame(drawFrame);
+}
+drawFrame();
+
+/* ═══════════════════════════════════════════════════════════════
+   UI UPDATES
+   ═══════════════════════════════════════════════════════════════ */
+
+let lastScores = {};
+
+function updateUI(newViol) {
+  // Header
+  document.getElementById('tp').textContent = totalPassed;
+  document.getElementById('tc').textContent = tickCount;
+  document.getElementById('vc').textContent = violCount + newViol.length;
+  violCount += newViol.length;
+
+  // Lane cards
+  const maxScore = Math.max(1,...Object.values(lastDecision.scores||{}));
+  DIRS.forEach(dir => {
+    const veh = lanes[dir];
+    const waiting = veh.filter(v=>!v.moving);
+    const maxWait = waiting.length ? Math.max(...waiting.map(v=>(Date.now()-v.spawnTime)/1000)) : 0;
+    const card = document.getElementById(`lc-${dir}`);
+    document.getElementById(`sg-${dir}`).className = `sd ${signals[dir]}`;
+    document.getElementById(`cn-${dir}`).textContent = veh.length;
+    document.getElementById(`wt-${dir}`).textContent = `${maxWait.toFixed(0)}s`;
+
+    const sc = (lastDecision.scores||{})[dir]||0;
+    const pct = Math.min(100,(sc/maxScore)*100);
+    document.getElementById(`sb-${dir}`).style.width = `${pct}%`;
+
+    card.className = `lc${dir===activeLane?' active':''}${veh.some(v=>v.isEmergency)?' emg':''}`;
+    let badge = card.querySelector('.emg-badge');
+    if(veh.some(v=>v.isEmergency)){
+      if(!badge){ badge=document.createElement('div'); badge.className='emg-badge'; badge.textContent='🚨 EMERGENCY'; card.appendChild(badge); }
+    } else { if(badge) badge.remove(); }
+  });
+
+  // Active signal
+  const arrows={north:'↑',south:'↓',east:'→',west:'←'};
+  document.getElementById('as-dir').textContent = `${arrows[activeLane]} ${activeLane.toUpperCase()}`;
+  document.getElementById('as-dir').style.color = inYellow?'var(--yellow)':'var(--accent)';
+  document.getElementById('as-time').textContent = greenRemaining.toFixed(1);
+
+  // Decision
+  if(lastDecision.reason) {
+    document.getElementById('dec-txt').textContent = lastDecision.reason;
+    document.getElementById('dec').className = `dec${lastDecision.emergency?' emg':''}`;
+  }
+
+  // Agent scores
+  const colors={north:'var(--blue)',south:'var(--accent2)',east:'var(--green)',west:'var(--yellow)'};
+  DIRS.forEach(dir => {
+    const sc = (lastDecision.scores||{})[dir]||0;
+    const pct = Math.min(100,(sc/maxScore)*100);
+    document.getElementById(`as-${dir}`).style.width=`${pct}%`;
+    document.getElementById(`as-${dir}`).style.background=colors[dir];
+    document.getElementById(`asv-${dir}`).textContent=Math.round(sc)||'—';
+  });
+
+  // Violations
+  if(newViol.length) {
+    const list = document.getElementById('vl');
+    const empty = list.querySelector('.empty');
+    if(empty) empty.remove();
+
+    newViol.forEach(v => {
+      const el=document.createElement('div'); el.className='vi';
+      el.innerHTML=`
+        <div class="vp">${v.plate}</div>
+        <div><span class="vt ${v.vtype}">${VLABELS[v.vtype]||v.vtype}</span></div>
+        <div class="vm"><span>${v.dir.toUpperCase()} · ${v.type}</span><span class="fa">₹${v.fine.toLocaleString()}</span></div>
+        <div class="vm"><span style="color:var(--text-dim)">${v.time}</span><span style="color:var(--text-dim)">#${violCount}</span></div>`;
+      list.insertBefore(el, list.firstChild);
+      while(list.children.length>28) list.removeChild(list.lastChild);
+    });
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CONTROLS
+   ═══════════════════════════════════════════════════════════════ */
+
+function dispatchEmergency() {
+  const dir = document.getElementById('em-lane').value;
+  const v = makeVehicle(dir);
+  v.isEmergency = true;
+  v.emgType = Math.random()>.5 ? 'ambulance' : 'police';
+  v.pos = 0.15;
+  v.speed = 0.018;
+  v.hasHelmet = true;
+  lanes[dir].unshift(v);
+  // Force green immediately for emergency
+  setGreen(dir, 20);
+  lastDecision = {
+    lane: dir,
+    reason: `🚨 Emergency (${v.emgType}) dispatched to ${dir.toUpperCase()} — instant green override`,
+    emergency: true,
+    scores: {},
+  };
+}
+
+function resetSim() {
+  DIRS.forEach(d => { lanes[d]=[]; spawnTimers[d]=Math.random()*2+1; });
+  DIRS.forEach(d => signals[d]='red');
+  DIRS.forEach(d => lastGreen[d]=0);
+  totalPassed=0; tickCount=0; violCount=0;
+  cited.clear(); violations.length=0;
+  Object.keys(vColors).forEach(k=>delete vColors[k]);
+  idCounter=0;
+  setGreen('north',10);
+  lastDecision={};
+  document.getElementById('vl').innerHTML='<div class="empty">No violations detected</div>';
+}
+
+// Initial green
+setGreen('north', 10);
+lastDecision = { lane:'north', reason:'Initializing: North lane green (default start)', emergency:false, scores:{} };
+
+// Tick every 500ms
+setInterval(simTick, 500);
+</script>
+</body>
+</html>
